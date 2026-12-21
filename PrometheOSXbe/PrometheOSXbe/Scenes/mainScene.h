@@ -20,5 +20,4 @@ class mainScene : public scene {
 	uint32_t mFanPct;
     int mCounter;
     bool mNeedsBypass;
-    bool mNo4mbCpld;
 };

@@ -51,6 +51,8 @@ static const uint8_t XENIUM_SPI_IDLE = XENIUM_SPI_CS_BIT;
 //   0x1f8000 - 0x1fbfff  Sector Size 8192
 //   0x1fc000 - 0x1fffff  Sector Size 16384
 // On the 4MB top boot chip (MX29LV320ET) 0x1f0000 - 0x1fffff (chip 0x3f0000) is eight 8192 byte sectors.
+// The top 64K is erased in 8K steps on both chips (isEraseMemOffset), so the 2MB layout is safe on a 4MB
+// chip too. On a 2MB chip the extra steps erase the same 32K / 16K sector again before anything is written.
 //   0x1c0000 - 0x1dffff  Total 131072 (Protected - Installer Logo (IOpen Xenium))
 //   0x1e0000 - 0x1f7fff  Total 98304  (PrometheOS Continued)
 //   0x1f8000 - 0x1f9fff  Total 8192   (Settings, XENIUM_SETTINGS_OFFSET, kept on update)
@@ -734,28 +736,15 @@ uint8_t modchipXenium::getBank() {
 }
 
 bool modchipXenium::isEraseMemOffset(uint32_t memOffset) {
-    if (mIs4mb) {
-        // MX29LV320ET style top boot: 64K sectors everywhere except the top 64K of the chip,
-        // which is the top of the standard layout (A21 high) and is eight 8K sectors.
-        if (memOffset >= 0x1f0000 && memOffset <= 0x1fffff) {
-            return (memOffset % 8192) == 0;
-        }
-        if (memOffset <= 0x3fffff) {
-            return (memOffset % 65536) == 0;
-        }
-        return false;
-    }
-    if (memOffset >= 0x000000 && memOffset <= 0x1effff) {
-        return (memOffset % 65536) == 0;
-    }
-    if (memOffset >= 0x1f0000 && memOffset <= 0x1f7fff) {
-        return (memOffset % 32768) == 0;
-    }
-    if (memOffset >= 0x1f8000 && memOffset <= 0x1fbfff) {
+    // Top 64K of the standard layout: 32K / 8K / 8K / 16K on a 2MB top boot chip, eight 8K on a 4MB one
+    // (MX29LV320ET style). Erase every 8K in both modes, a 4MB chip can be flashed with the 2MB layout.
+    // The 8K settings sector (0x1f8000) is its own sector on both chips.
+    if (memOffset >= 0x1f0000 && memOffset <= 0x1fffff) {
         return (memOffset % 8192) == 0;
     }
-    if (memOffset >= 0x1fc000 && memOffset <= 0x1fffff) {
-        return (memOffset % 16384) == 0;
+    // 64K sectors everywhere else, the extra 2MB (0x200000 - 0x3fffff) only in 4MB mode.
+    if (memOffset <= (mIs4mb ? 0x3fffffu : 0x1fffffu)) {
+        return (memOffset % 65536) == 0;
     }
     return false;
 }
