@@ -1,3 +1,7 @@
+The differences with this repo is the OpenXenium portion of PrometheOS and PromTools - they support the 4MB OpenXenium variant.
+
+To build the Xenium images and PromTools without VS2003, see [BUILD.md](BUILD.md).
+
 <div align="center">
 
 # Team Resurgent Presents, PrometheOS
